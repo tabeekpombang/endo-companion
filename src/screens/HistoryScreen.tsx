@@ -23,7 +23,14 @@ const symptomLabels: Record<Symptom, string> = {
   BLOATING: "Bloating",
   FATIGUE: "Fatigue",
   BACK_PAIN: "Back pain",
-  NAUSEA: "Nausea",
+  NAUSEA: "Upset stomach",
+  HEADACHE: "Headache",
+  CONSTIPATION: "Constipation",
+  DIARRHEA: "Diarrhea",
+  BLADDER_PAIN: "Painful bladder",
+  PAINFUL_INTERCOURSE: "Painful intercourse",
+  PAINFUL_PERIODS: "Painful periods",
+  OTHER: "Other",
 };
 
 const impactLabels = {

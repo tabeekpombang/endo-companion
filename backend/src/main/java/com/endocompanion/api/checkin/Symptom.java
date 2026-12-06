@@ -5,5 +5,12 @@ public enum Symptom {
     BLOATING,
     FATIGUE,
     BACK_PAIN,
-    NAUSEA
+    NAUSEA,
+    HEADACHE,
+    CONSTIPATION,
+    DIARRHEA,
+    BLADDER_PAIN,
+    PAINFUL_INTERCOURSE,
+    PAINFUL_PERIODS,
+    OTHER
 }

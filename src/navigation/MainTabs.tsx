@@ -45,7 +45,12 @@ export function MainTabs({ onSignOut }: MainTabsProps) {
         showsVerticalScrollIndicator={false}
       >
         {activeTab === "Home" ? (
-          <HomeScreen onTrack={openTrack} onSignOut={onSignOut} />
+          <HomeScreen
+            onTrack={openTrack}
+            onHistory={() => setActiveTab("History")}
+            onSignOut={onSignOut}
+            refreshKey={historyRefreshKey}
+          />
         ) : activeTab === "Track" ? (
           <TrackScreen
             onSaved={onCheckInSaved}

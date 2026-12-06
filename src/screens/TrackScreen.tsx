@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import {
   createCheckIn,
   updateCheckIn,
@@ -26,12 +27,19 @@ const impacts: { value: DailyImpact; label: string }[] = [
   { value: "A_LOT", label: "A lot" },
 ];
 
-const symptoms: { value: Symptom; label: string }[] = [
-  { value: "PELVIC_PAIN", label: "Pelvic pain" },
-  { value: "BLOATING", label: "Bloating" },
-  { value: "FATIGUE", label: "Fatigue" },
-  { value: "BACK_PAIN", label: "Back pain" },
-  { value: "NAUSEA", label: "Nausea" },
+const symptomOptions: { value: Symptom; label: string; emoji: string }[] = [
+  { value: "PELVIC_PAIN", label: "Pelvic pain", emoji: "🩺" },
+  { value: "BLOATING", label: "Bloating", emoji: "🎈" },
+  { value: "FATIGUE", label: "Fatigue", emoji: "😴" },
+  { value: "BACK_PAIN", label: "Back pain", emoji: "🦴" },
+  { value: "NAUSEA", label: "Upset stomach", emoji: "🤢" },
+  { value: "HEADACHE", label: "Headache", emoji: "🤕" },
+  { value: "CONSTIPATION", label: "Constipation", emoji: "🧱" },
+  { value: "DIARRHEA", label: "Diarrhea", emoji: "🚽" },
+  { value: "BLADDER_PAIN", label: "Painful bladder", emoji: "💧" },
+  { value: "PAINFUL_INTERCOURSE", label: "Painful intercourse", emoji: "❤️‍🩹" },
+  { value: "PAINFUL_PERIODS", label: "Painful periods", emoji: "🩸" },
+  { value: "OTHER", label: "Other", emoji: "✨" },
 ];
 
 type TrackScreenProps = {
@@ -52,14 +60,61 @@ function isValidDate(value: string) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function dateFromIso(value: string) {
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
+function formatDisplayDate(value: string) {
+  const date = dateFromIso(value);
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function isoDateFromParts(year: number, month: number, day: number) {
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function calendarDays(year: number, month: number) {
+  const firstWeekday = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const days: (number | null)[] = Array.from({ length: firstWeekday }, () => null);
+  for (let day = 1; day <= daysInMonth; day += 1) days.push(day);
+  while (days.length % 7 !== 0) days.push(null);
+  return days;
+}
+
 export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenProps) {
   const [recordedDate, setRecordedDate] = useState(checkInToEdit?.recordedDate ?? getToday);
   const [painLevel, setPainLevel] = useState<number | null>(checkInToEdit?.painLevel ?? null);
   const [dailyImpact, setDailyImpact] = useState<DailyImpact | null>(checkInToEdit?.dailyImpact ?? null);
   const [selectedSymptoms, setSelectedSymptoms] = useState<Symptom[]>(checkInToEdit?.symptoms ?? []);
   const [notes, setNotes] = useState(checkInToEdit?.notes ?? "");
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const selectedDate = dateFromIso(recordedDate);
+  const [calendarMonth, setCalendarMonth] = useState(
+    new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
+  );
+
+  const changeMonth = (offset: number) => {
+    setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + offset, 1));
+  };
+
+  const selectCalendarDate = (day: number) => {
+    const nextDate = isoDateFromParts(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth(),
+      day,
+    );
+    setRecordedDate(nextDate);
+    setDatePickerOpen(false);
+  };
 
   const toggleSymptom = (symptom: Symptom) => {
     setSelectedSymptoms((selected) => selected.includes(symptom)
@@ -117,15 +172,81 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
         </Text>
 
         <Text style={styles.label}>Date</Text>
-        <TextInput
-          accessibilityLabel="Check-in date"
-          value={recordedDate}
-          onChangeText={setRecordedDate}
-          placeholder="YYYY-MM-DD"
-          keyboardType="numbers-and-punctuation"
-          maxLength={10}
-          style={styles.textInput}
-        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Check-in date, ${formatDisplayDate(recordedDate)}. Change date`}
+          onPress={() => setDatePickerOpen((open) => !open)}
+          style={({ pressed }) => [styles.dateButton, pressed && styles.pressedChoice]}
+        >
+          <Ionicons name="calendar-outline" size={20} color={colors.mauve} />
+          <Text style={styles.dateButtonText}>{formatDisplayDate(recordedDate)}</Text>
+          <Ionicons
+            name={datePickerOpen ? "chevron-up" : "chevron-down"}
+            size={18}
+            color={colors.muted}
+          />
+        </Pressable>
+        {datePickerOpen ? (
+          <View style={styles.datePickerWrap}>
+            <View style={styles.calendarHeader}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous month"
+                onPress={() => changeMonth(-1)}
+                style={styles.calendarArrow}
+              >
+                <Ionicons name="chevron-back" size={20} color={colors.mauve} />
+              </Pressable>
+              <Text style={styles.calendarMonth}>
+                {calendarMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next month"
+                disabled={calendarMonth.getFullYear() > new Date().getFullYear()
+                  || (calendarMonth.getFullYear() === new Date().getFullYear()
+                    && calendarMonth.getMonth() >= new Date().getMonth())}
+                onPress={() => changeMonth(1)}
+                style={styles.calendarArrow}
+              >
+                <Ionicons name="chevron-forward" size={20} color={colors.mauve} />
+              </Pressable>
+            </View>
+            <View style={styles.weekRow}>
+              {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
+                <Text key={`${day}-${index}`} style={styles.weekDay}>{day}</Text>
+              ))}
+            </View>
+            <View style={styles.calendarGrid}>
+              {calendarDays(calendarMonth.getFullYear(), calendarMonth.getMonth()).map((day, index) => {
+                if (day === null) return <View key={`blank-${index}`} style={styles.calendarDay} />;
+                const iso = isoDateFromParts(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
+                const isFuture = iso > getToday();
+                const isSelected = iso === recordedDate;
+                return (
+                  <Pressable
+                    key={iso}
+                    accessibilityRole="button"
+                    accessibilityLabel={iso}
+                    accessibilityState={{ selected: isSelected, disabled: isFuture }}
+                    disabled={isFuture}
+                    onPress={() => selectCalendarDate(day)}
+                    style={[
+                      styles.calendarDay,
+                      isSelected && styles.selectedCalendarDay,
+                    ]}
+                  >
+                    <Text style={[
+                      styles.calendarDayText,
+                      isFuture && styles.futureCalendarDayText,
+                      isSelected && styles.selectedCalendarDayText,
+                    ]}>{day}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>Pain level</Text>
         <Text style={styles.helper}>0 means no pain; 10 is the most severe.</Text>
@@ -135,7 +256,7 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
               key={level}
               label={String(level)}
               selected={painLevel === level}
-              onPress={() => setPainLevel(level)}
+              onPress={() => setPainLevel((current) => current === level ? null : level)}
               accessibilityLabel={`Pain level ${level}`}
             />
           ))}
@@ -148,18 +269,20 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
               key={impact.value}
               label={impact.label}
               selected={dailyImpact === impact.value}
-              onPress={() => setDailyImpact(impact.value)}
+              onPress={() => setDailyImpact((current) =>
+                current === impact.value ? null : impact.value)}
             />
           ))}
         </View>
 
         <Text style={styles.label}>What did you experience?</Text>
         <Text style={styles.helper}>Choose any that apply.</Text>
-        <View style={styles.choiceRow}>
-          {symptoms.map((symptom) => (
-            <Choice
+        <View style={styles.symptomGrid}>
+          {symptomOptions.map((symptom) => (
+            <SymptomChoice
               key={symptom.value}
               label={symptom.label}
+              emoji={symptom.emoji}
               selected={selectedSymptoms.includes(symptom.value)}
               onPress={() => toggleSymptom(symptom.value)}
             />
@@ -201,6 +324,37 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
         Your check-ins are saved to your account.
       </Text>
     </>
+  );
+}
+
+type SymptomChoiceProps = {
+  label: string;
+  emoji: string;
+  selected: boolean;
+  onPress: () => void;
+};
+
+function SymptomChoice({ label, emoji, selected, onPress }: SymptomChoiceProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.symptomChoice,
+        selected && styles.selectedSymptomChoice,
+        pressed && styles.pressedChoice,
+      ]}
+    >
+      <Text style={styles.symptomImage}>{emoji}</Text>
+      <Text
+        numberOfLines={2}
+        style={[styles.symptomChoiceText, selected && styles.selectedChoiceText]}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -260,6 +414,81 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginBottom: 7,
   },
+  dateButton: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    paddingHorizontal: 14,
+  },
+  dateButtonText: {
+    flex: 1,
+    color: colors.plum,
+    fontSize: 14,
+  },
+  datePickerWrap: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    padding: 10,
+    marginTop: 8,
+  },
+  calendarHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  calendarArrow: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calendarMonth: {
+    color: colors.plum,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  weekRow: {
+    flexDirection: "row",
+    marginTop: 6,
+  },
+  weekDay: {
+    flex: 1,
+    color: colors.muted,
+    fontSize: 11,
+    textAlign: "center",
+  },
+  calendarGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  calendarDay: {
+    width: "14.285%",
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selectedCalendarDay: {
+    backgroundColor: colors.mauve,
+    borderRadius: 19,
+  },
+  calendarDayText: {
+    color: colors.plum,
+    fontSize: 13,
+  },
+  selectedCalendarDayText: {
+    color: colors.surface,
+    fontWeight: "700",
+  },
+  futureCalendarDayText: {
+    color: colors.border,
+  },
   textInput: {
     minHeight: 46,
     borderWidth: 1,
@@ -279,6 +508,40 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     marginTop: 3,
+  },
+  symptomGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 10,
+    marginTop: 3,
+  },
+  symptomChoice: {
+    width: "31%",
+    minHeight: 104,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 6,
+    paddingVertical: 12,
+  },
+  selectedSymptomChoice: {
+    borderColor: colors.mauve,
+    backgroundColor: colors.surfacePink,
+  },
+  symptomImage: {
+    fontSize: 38,
+    lineHeight: 44,
+  },
+  symptomChoiceText: {
+    color: colors.muted,
+    fontSize: 11,
+    lineHeight: 15,
+    textAlign: "center",
+    marginTop: 8,
   },
   choice: {
     minHeight: 40,

@@ -12,6 +12,7 @@
       "adaptiveIcon": {
         "backgroundColor": "#FFF9F6"
       }
-    }
+    },
+    "plugins": []
   }
 }
