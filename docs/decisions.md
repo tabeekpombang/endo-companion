@@ -79,22 +79,39 @@ kept separate so they are not treated as settled design choices.
   does not replace backend authorization. Do not store real health data until
   token verification and owner-scoped access are implemented and tested.
 
-## D-008: Keep the first check-in small and omit cycle tracking
+## D-008: Start with a small check-in and omit cycle tracking
 
-- **Status:** Accepted
+- **Status:** Superseded
 - **Context:** A first vertical slice is needed to learn and validate the
   mobile-to-backend-to-database flow without prematurely expanding the model.
-- **Decision:** A check-in contains an editable calendar date, required pain
-  level (0–10), required daily impact (`NOT_AT_ALL`, `A_LITTLE`, `A_LOT`),
-  selected symptoms (pelvic pain, bloating, fatigue, back pain, nausea), and
-  optional notes. Cycle information is deferred. Figma’s “More” symptom
-  choices must be defined before implementation.
-- **Consequences:** The backend will validate the agreed scale and categories;
-  symptom summaries must remain descriptive and must not imply a diagnosis.
+- **Decision:** The initial check-in contained an editable calendar date,
+  required pain level (0–10), required daily impact (`NOT_AT_ALL`, `A_LITTLE`,
+  `A_LOT`), a small set of symptoms, and optional notes. Cycle information
+  remains deferred.
+- **Consequences:** The initial symptom set was later expanded by D-009. Cycle
+  tracking remains deferred, and symptom summaries must remain descriptive
+  rather than imply a diagnosis.
+
+## D-009: Organize symptom tracking into user-selected categories
+
+- **Status:** Accepted
+- **Context:** The initial symptom list did not cover the range of experiences
+  the user wants to record, and displaying every option at once made the form
+  difficult to scan.
+- **Decision:** Offer a curated set of pelvic/menstrual, digestive, urinary,
+  sexual/intimacy, musculoskeletal, neurological/general, and emotional
+  well-being experiences. Show the groups as collapsible sections, with
+  emotional well-being separate and optional. Store selected symptom codes;
+  category grouping remains a mobile presentation concern. The app's
+  selectable catalog may be narrowed while previously supported backend codes
+  remain valid for existing records.
+- **Consequences:** Keep labels descriptive and non-diagnostic. Emotional
+  well-being selections are personal experiences, not assumed effects of
+  endometriosis. Update backend validation and database constraints whenever
+  the supported code set changes.
 
 ## Open decisions
 
-- Additional symptom choices opened by the Figma “More” control.
 - Offline use, synchronization, API details beyond the first proposed
   check-in endpoints, and deployment model.
 - Whether and how cycle information will be added after the first slice.

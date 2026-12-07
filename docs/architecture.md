@@ -3,11 +3,12 @@
 ## Status and scope
 
 The repository has an Expo / React Native app with Home, Track, History, and
-Prepare tabs, plus a Spring Boot API for the first check-in persistence slice.
-Track submits entries and History loads the signed-in user's records. Firebase
-Authentication provides mobile email/password sign-in; the backend verifies
-Firebase ID tokens and scopes check-in queries to the verified UID. Deployment
-and broader data-protection decisions still need to be made.
+Prepare tabs, plus a Spring Boot API for check-in persistence. Track creates
+and edits entries; Home and History display the signed-in user's records, and
+History supports deletion. Firebase Authentication provides mobile
+email/password sign-in; the backend verifies Firebase ID tokens and scopes
+check-in operations to the verified UID. Deployment and broader
+data-protection decisions still need to be made.
 
 ## Planned technology stack
 
@@ -43,24 +44,35 @@ Firebase Authentication is selected for mobile email/password sign-in. The
 backend verifies Firebase ID tokens with the Firebase Admin SDK and derives
 ownership from the verified UID. Client-provided owner IDs are never trusted.
 
-## First vertical slice: check-in
+## Check-in flow
 
-The first persistence feature is a check-in create/list flow:
+The check-in flow supports create, list, update, and delete:
 
 - `POST /api/v1/check-ins` validates `recordedDate`, `painLevel` (integer
   0–10), `dailyImpact` (`NOT_AT_ALL`, `A_LITTLE`, or `A_LOT`), selected
-  `symptoms`, and optional `notes`. The owner UID comes only from the verified
-  Firebase token.
+  `symptoms`, and optional `notes`. Supported symptom codes are defined by the
+  mobile taxonomy and mirrored by the backend enum and PostgreSQL constraint.
+  The owner UID comes only from the verified Firebase token.
 - `GET /api/v1/check-ins` returns entries scoped to the verified Firebase UID.
-- PostgreSQL stores the entry and its selected symptom codes using a Flyway
-  migration. Cycle fields are deferred. The exact additional choices behind
-  Figma's “More” symptom control remain to be defined.
-- The mobile Track screen submits the form and History displays the
-  authenticated user's returned entries when the local API is configured.
+- `PUT /api/v1/check-ins/{id}` updates an entry only when it belongs to the
+  verified user. `DELETE /api/v1/check-ins/{id}` applies the same ownership
+  rule.
+- PostgreSQL stores each entry and its selected symptom codes using Flyway
+  migrations. Cycle fields are deferred.
+- The mobile Track screen presents symptom choices as collapsible sections:
+  pelvic and menstrual, digestive, urinary, sexual and intimacy-related,
+  musculoskeletal, neurological and general, and emotional well-being.
+  Emotional well-being is separate and optional. The categories are
+  presentation metadata; persisted values are the selected symptom codes.
+- The mobile catalog currently offers 35 symptom codes. Backend and database
+  validation retain some older codes for compatibility with existing records.
+- Home and History use the shared mobile symptom labels when displaying
+  saved experiences.
 
 Backend tests reject missing and invalid tokens, check request validation and
-owner derivation, and verify repository results are scoped to one Firebase UID.
-The mobile app sends the current user's Firebase ID token as a bearer token.
+owner derivation, verify repository results are scoped to one Firebase UID,
+and exercise an expanded symptom code. The mobile app sends the current
+user's Firebase ID token as a bearer token.
 
 The initial tab shell uses React Native components and local screen-selection
 state rather than adding a navigation library. This keeps the first increment

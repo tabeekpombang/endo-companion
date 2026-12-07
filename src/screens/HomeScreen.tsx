@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { getCheckIns, type CheckIn, type Symptom } from "../api/checkIns";
+import { getCheckIns, type CheckIn } from "../api/checkIns";
+import { getSymptomLabel } from "../api/symptoms";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { colors } from "../theme/colors";
@@ -10,21 +11,6 @@ type HomeScreenProps = {
   onHistory: () => void;
   onSignOut: () => void;
   refreshKey: number;
-};
-
-const symptomLabels: Record<Symptom, string> = {
-  PELVIC_PAIN: "Pelvic pain",
-  BLOATING: "Bloating",
-  FATIGUE: "Fatigue",
-  BACK_PAIN: "Back pain",
-  NAUSEA: "Upset stomach",
-  HEADACHE: "Headache",
-  CONSTIPATION: "Constipation",
-  DIARRHEA: "Diarrhea",
-  BLADDER_PAIN: "Painful bladder",
-  PAINFUL_INTERCOURSE: "Painful intercourse",
-  PAINFUL_PERIODS: "Painful periods",
-  OTHER: "Other",
 };
 
 const impactLabels = {
@@ -117,7 +103,7 @@ export function HomeScreen({ onTrack, onHistory, onSignOut, refreshKey }: HomeSc
           </View>
           {latestCheckIn.symptoms.length > 0 ? (
             <Text style={styles.bodyText}>
-              {latestCheckIn.symptoms.map((symptom) => symptomLabels[symptom]).join(" · ")}
+              {latestCheckIn.symptoms.map(getSymptomLabel).join(" · ")}
             </Text>
           ) : (
             <Text style={styles.bodyText}>No symptoms selected</Text>

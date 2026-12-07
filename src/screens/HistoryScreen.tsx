@@ -11,27 +11,12 @@ import {
   deleteCheckIn,
   getCheckIns,
   type CheckIn,
-  type Symptom,
 } from "../api/checkIns";
+import { getSymptomLabel } from "../api/symptoms";
 import { FeaturePlaceholder } from "../components/FeaturePlaceholder";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { colors } from "../theme/colors";
-
-const symptomLabels: Record<Symptom, string> = {
-  PELVIC_PAIN: "Pelvic pain",
-  BLOATING: "Bloating",
-  FATIGUE: "Fatigue",
-  BACK_PAIN: "Back pain",
-  NAUSEA: "Upset stomach",
-  HEADACHE: "Headache",
-  CONSTIPATION: "Constipation",
-  DIARRHEA: "Diarrhea",
-  BLADDER_PAIN: "Painful bladder",
-  PAINFUL_INTERCOURSE: "Painful intercourse",
-  PAINFUL_PERIODS: "Painful periods",
-  OTHER: "Other",
-};
 
 const impactLabels = {
   NOT_AT_ALL: "Not at all",
@@ -182,7 +167,7 @@ function CheckInCard({
       </Text>
       {checkIn.symptoms.length > 0 ? (
         <Text style={styles.detail}>
-          Symptoms: {checkIn.symptoms.map((symptom) => symptomLabels[symptom]).join(", ")}
+          Symptoms: {checkIn.symptoms.map(getSymptomLabel).join(", ")}
         </Text>
       ) : null}
       {checkIn.notes ? <Text style={styles.notes}>{checkIn.notes}</Text> : null}

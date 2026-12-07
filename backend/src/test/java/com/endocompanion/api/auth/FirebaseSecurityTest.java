@@ -95,7 +95,7 @@ class FirebaseSecurityTest {
                                   "recordedDate": "2026-11-15",
                                   "painLevel": 4,
                                   "dailyImpact": "A_LITTLE",
-                                  "symptoms": ["PELVIC_PAIN"],
+                                  "symptoms": ["PELVIC_PAIN", "ANXIETY", "PAIN_DURING_PENETRATION"],
                                   "notes": null,
                                   "firebaseUid": "attacker-controlled-owner"
                                 }
@@ -103,7 +103,12 @@ class FirebaseSecurityTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.painLevel").value(4));
 
-        verify(checkInService).create(eq("verified-user"), any());
+        verify(checkInService).create(
+                eq("verified-user"),
+                org.mockito.ArgumentMatchers.argThat(request ->
+                        request.symptoms().containsAll(Set.of(
+                                Symptom.ANXIETY,
+                                Symptom.PAIN_DURING_PENETRATION))));
     }
 
     @Test

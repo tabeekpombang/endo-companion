@@ -15,6 +15,7 @@ import {
   type DailyImpact,
   type Symptom,
 } from "../api/checkIns";
+import { symptomCategories } from "../api/symptoms";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { colors } from "../theme/colors";
@@ -27,20 +28,50 @@ const impacts: { value: DailyImpact; label: string }[] = [
   { value: "A_LOT", label: "A lot" },
 ];
 
-const symptomOptions: { value: Symptom; label: string; emoji: string }[] = [
-  { value: "PELVIC_PAIN", label: "Pelvic pain", emoji: "🩺" },
-  { value: "BLOATING", label: "Bloating", emoji: "🎈" },
-  { value: "FATIGUE", label: "Fatigue", emoji: "😴" },
-  { value: "BACK_PAIN", label: "Back pain", emoji: "🦴" },
-  { value: "NAUSEA", label: "Upset stomach", emoji: "🤢" },
-  { value: "HEADACHE", label: "Headache", emoji: "🤕" },
-  { value: "CONSTIPATION", label: "Constipation", emoji: "🧱" },
-  { value: "DIARRHEA", label: "Diarrhea", emoji: "🚽" },
-  { value: "BLADDER_PAIN", label: "Painful bladder", emoji: "💧" },
-  { value: "PAINFUL_INTERCOURSE", label: "Painful intercourse", emoji: "❤️‍🩹" },
-  { value: "PAINFUL_PERIODS", label: "Painful periods", emoji: "🩸" },
-  { value: "OTHER", label: "Other", emoji: "✨" },
-];
+const symptomEmojis: Record<Symptom, string> = {
+  PELVIC_PAIN: "🫀",
+  SEVERE_MENSTRUAL_CRAMPING: "💥",
+  PAINFUL_PERIODS: "🌺",
+  LOWER_ABDOMINAL_PAIN: "🩹",
+  BACK_PAIN: "🦴",
+  OVULATION_PAIN: "🥚",
+  HEAVY_MENSTRUAL_BLEEDING: "🩸",
+  IRREGULAR_BLEEDING: "🗓️",
+  PELVIC_PRESSURE: "🪨",
+  BLOATING: "🎈",
+  CONSTIPATION: "🧱",
+  DIARRHEA: "🚽",
+  NAUSEA: "🤢",
+  VOMITING: "🤮",
+  ABDOMINAL_CRAMPING: "🌀",
+  EXCESSIVE_GAS: "💨",
+  PAINFUL_BOWEL_MOVEMENTS: "🚻",
+  LOSS_OF_APPETITE: "🍽️",
+  PAINFUL_URINATION: "🚰",
+  FREQUENT_URINATION: "⏱️",
+  DIFFICULTY_EMPTYING_BLADDER: "🫗",
+  BLADDER_PRESSURE: "🫧",
+  BLADDER_PAIN: "💧",
+  BLOOD_IN_URINE: "🧪",
+  PAIN_WHEN_BLADDER_FULL: "🛑",
+  PAINFUL_INTERCOURSE: "💔",
+  PAIN_DURING_PENETRATION: "⚡",
+  PAIN_AFTER_INTERCOURSE: "🌡️",
+  HIP_PAIN: "🦵",
+  LEG_PAIN: "🦿",
+  MUSCLE_SPASMS: "💪",
+  FATIGUE: "😴",
+  HEADACHE: "🤕",
+  MIGRAINE: "🌩️",
+  DIZZINESS: "😵‍💫",
+  LIGHTHEADEDNESS: "🪶",
+  SLEEP_DISTURBANCES: "🌙",
+  DIFFICULTY_CONCENTRATING: "🧠",
+  ANXIETY: "🫨",
+  LOW_MOOD: "🌧️",
+  STRESS: "😣",
+  OTHER: "✨",
+};
 
 type TrackScreenProps = {
   onSaved: () => void;
@@ -93,6 +124,10 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
   const [painLevel, setPainLevel] = useState<number | null>(checkInToEdit?.painLevel ?? null);
   const [dailyImpact, setDailyImpact] = useState<DailyImpact | null>(checkInToEdit?.dailyImpact ?? null);
   const [selectedSymptoms, setSelectedSymptoms] = useState<Symptom[]>(checkInToEdit?.symptoms ?? []);
+  const [openCategories, setOpenCategories] = useState<Set<string>>(
+    () => new Set(symptomCategories.map(({ id }) => id)),
+  );
+  const [symptomSearch, setSymptomSearch] = useState("");
   const [notes, setNotes] = useState(checkInToEdit?.notes ?? "");
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +156,17 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
       ? selected.filter((item) => item !== symptom)
       : [...selected, symptom]);
   };
+
+  const toggleCategory = (categoryId: string) => {
+    setOpenCategories((current) => {
+      const next = new Set(current);
+      if (next.has(categoryId)) next.delete(categoryId);
+      else next.add(categoryId);
+      return next;
+    });
+  };
+
+  const searchTerm = symptomSearch.trim().toLocaleLowerCase();
 
   const handleSave = async () => {
     if (!isValidDate(recordedDate)) {
@@ -275,18 +321,79 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
           ))}
         </View>
 
-        <Text style={styles.label}>What did you experience?</Text>
-        <Text style={styles.helper}>Choose any that apply.</Text>
-        <View style={styles.symptomGrid}>
-          {symptomOptions.map((symptom) => (
-            <SymptomChoice
-              key={symptom.value}
-              label={symptom.label}
-              emoji={symptom.emoji}
-              selected={selectedSymptoms.includes(symptom.value)}
-              onPress={() => toggleSymptom(symptom.value)}
-            />
-          ))}
+        <Text style={styles.label}>Symptoms</Text>
+        <Text style={styles.helper}>Choose any that apply. These are personal experiences, not a diagnosis.</Text>
+        <View style={styles.symptomSearch}>
+          <Ionicons name="search" size={19} color={colors.muted} />
+          <TextInput
+            accessibilityLabel="Search symptoms"
+            value={symptomSearch}
+            onChangeText={setSymptomSearch}
+            placeholder="Search symptoms"
+            placeholderTextColor={colors.muted}
+            returnKeyType="search"
+            style={styles.symptomSearchInput}
+          />
+          {symptomSearch ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear symptom search"
+              onPress={() => setSymptomSearch("")}
+            >
+              <Ionicons name="close-circle" size={19} color={colors.muted} />
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={styles.categoryList}>
+          {symptomCategories.map((category) => {
+            const visibleSymptoms = category.symptoms.filter(({ label }) =>
+              !searchTerm || label.toLocaleLowerCase().includes(searchTerm));
+            if (visibleSymptoms.length === 0) return null;
+            const selectedCount = category.symptoms.filter(({ value }) =>
+              selectedSymptoms.includes(value)).length;
+            const expanded = Boolean(searchTerm) || openCategories.has(category.id);
+            return (
+              <View key={category.id} style={styles.categoryCard}>
+                <View style={styles.categoryHeader}>
+                  <View style={styles.categoryCopy}>
+                    <Text style={styles.categoryTitle}>{category.title}</Text>
+                    {category.id === "emotional-wellbeing" ? (
+                      <Text style={styles.categoryDescription}>Optional experiences</Text>
+                    ) : null}
+                  </View>
+                  {selectedCount ? (
+                    <Text style={styles.categoryCount}>{selectedCount}</Text>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${category.title} symptoms`}
+                    accessibilityState={{ expanded }}
+                    onPress={() => toggleCategory(category.id)}
+                    style={({ pressed }) => [styles.categoryToggle, pressed && styles.pressedChoice]}
+                  >
+                    <Ionicons
+                      name={expanded ? "chevron-up" : "chevron-down"}
+                      size={17}
+                      color="#D83C70"
+                    />
+                  </Pressable>
+                </View>
+                {expanded ? (
+                  <View style={styles.categorySymptoms}>
+                    {visibleSymptoms.map((symptom) => (
+                      <SymptomTile
+                        key={symptom.value}
+                        emoji={symptomEmojis[symptom.value]}
+                        label={symptom.label}
+                        selected={selectedSymptoms.includes(symptom.value)}
+                        onPress={() => toggleSymptom(symptom.value)}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
 
         <Text style={styles.label}>Notes (optional)</Text>
@@ -327,37 +434,6 @@ export function TrackScreen({ onSaved, onSignOut, checkInToEdit }: TrackScreenPr
   );
 }
 
-type SymptomChoiceProps = {
-  label: string;
-  emoji: string;
-  selected: boolean;
-  onPress: () => void;
-};
-
-function SymptomChoice({ label, emoji, selected, onPress }: SymptomChoiceProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.symptomChoice,
-        selected && styles.selectedSymptomChoice,
-        pressed && styles.pressedChoice,
-      ]}
-    >
-      <Text style={styles.symptomImage}>{emoji}</Text>
-      <Text
-        numberOfLines={2}
-        style={[styles.symptomChoiceText, selected && styles.selectedChoiceText]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 type ChoiceProps = {
   label: string;
   selected: boolean;
@@ -379,6 +455,35 @@ function Choice({ label, selected, onPress, accessibilityLabel }: ChoiceProps) {
       ]}
     >
       <Text style={[styles.choiceText, selected && styles.selectedChoiceText]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+type SymptomTileProps = {
+  emoji: string;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+};
+
+function SymptomTile({ emoji, label, selected, onPress }: SymptomTileProps) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.symptomTile,
+        pressed && styles.pressedChoice,
+      ]}
+    >
+      <View style={[styles.symptomIcon, selected && styles.selectedSymptomIcon]}>
+        <Text style={styles.symptomEmoji}>{emoji}</Text>
+      </View>
+      <Text style={[styles.symptomTileLabel, selected && styles.selectedSymptomTileLabel]}>
         {label}
       </Text>
     </Pressable>
@@ -509,39 +614,113 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 3,
   },
-  symptomGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 10,
-    marginTop: 3,
+  categoryList: {
+    gap: 8,
+    marginTop: 4,
   },
-  symptomChoice: {
-    width: "31%",
-    minHeight: 104,
-    alignItems: "center",
-    justifyContent: "center",
+  categoryCard: {
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
+    borderColor: "#E8E8E8",
+    borderRadius: 14,
     backgroundColor: colors.surface,
-    paddingHorizontal: 6,
-    paddingVertical: 12,
+    padding: 16,
   },
-  selectedSymptomChoice: {
-    borderColor: colors.mauve,
-    backgroundColor: colors.surfacePink,
+  categoryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 14,
   },
-  symptomImage: {
-    fontSize: 38,
-    lineHeight: 44,
+  categoryCopy: {
+    flex: 1,
   },
-  symptomChoiceText: {
+  categoryTitle: {
+    color: "#292629",
+    fontSize: 18,
+    fontWeight: "500",
+  },
+  categoryDescription: {
     color: colors.muted,
     fontSize: 11,
     lineHeight: 15,
+    marginTop: 4,
+  },
+  categoryToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 36,
+    height: 36,
+  },
+  categoryCount: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    overflow: "hidden",
+    color: colors.surface,
+    backgroundColor: colors.mauve,
+    fontSize: 11,
+    lineHeight: 22,
     textAlign: "center",
-    marginTop: 8,
+    fontWeight: "700",
+  },
+  categorySymptoms: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-start",
+    rowGap: 16,
+  },
+  symptomSearch: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    borderWidth: 1,
+    borderColor: "#E8E8E8",
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  symptomSearchInput: {
+    flex: 1,
+    color: colors.plum,
+    fontSize: 14,
+    paddingVertical: 8,
+  },
+  symptomTile: {
+    width: "25%",
+    minHeight: 112,
+    alignItems: "center",
+    paddingHorizontal: 3,
+  },
+  symptomIcon: {
+    width: 58,
+    height: 58,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 29,
+    borderWidth: 2,
+    borderColor: "transparent",
+    backgroundColor: "#F9EAF4",
+    marginBottom: 7,
+  },
+  selectedSymptomIcon: {
+    borderColor: "#D83C70",
+    backgroundColor: "#F6DCEB",
+  },
+  symptomEmoji: {
+    fontSize: 30,
+  },
+  symptomTileLabel: {
+    color: "#343034",
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: "center",
+  },
+  selectedSymptomTileLabel: {
+    color: "#D83C70",
+    fontWeight: "600",
   },
   choice: {
     minHeight: 40,

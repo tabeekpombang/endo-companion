@@ -7,21 +7,30 @@ conceptual model for the MVP. Retention and deletion behavior still need
 decisions. All private health records must be associated with an owner and
 protected by backend authorization.
 
-## First check-in slice
+## Check-in fields
 
-The first vertical slice is one user-authored check-in that can be created and
-listed in history through the backend. Its fields are:
+Each user-authored check-in can be created, updated, listed, and deleted
+through the backend. Its fields are:
 
 | Field | Meaning | Rule |
 |---|---|---|
 | `recorded_date` | Calendar date the check-in describes | Required; date only |
 | `pain_level` | User-reported pain | Required integer from 0 to 10 |
 | `daily_impact` | User-reported effect on daily activities | Required: `NOT_AT_ALL`, `A_LITTLE`, or `A_LOT` |
-| `symptoms` | Selected symptoms | Zero or more: pelvic pain, bloating, fatigue, back pain, nausea; the Figma “More” options need defining |
+| `symptoms` | Selected user-reported experiences | Zero or more values from the categorized pelvic/menstrual, digestive, urinary, sexual/intimacy, musculoskeletal, neurological/general, emotional well-being, and other lists |
 | `notes` | Optional free-text note | Optional; up to 2,000 characters |
 
-Cycle information is deferred from this first slice. These are personal
-observations, not clinician-verified facts or diagnostic conclusions.
+The mobile app currently exposes 35 selectable codes grouped into seven
+categories. The mobile taxonomy supplies their labels and presentation
+grouping. The TypeScript type, backend enum, and PostgreSQL constraint retain
+some previously supported codes so existing records remain compatible; those
+legacy codes are not offered for new selections. Users can add context in
+optional notes.
+
+Cycle dates and cycle-phase tracking remain deferred. Symptom selections are
+personal experiences, not clinician-verified facts or diagnostic conclusions.
+Emotional well-being entries are optional and are kept in a distinct category;
+they are not assumed to affect everyone.
 
 ### API ownership contract
 
@@ -36,7 +45,7 @@ Illustrative request to `POST /api/v1/check-ins`:
   "recordedDate": "2026-11-15",
   "painLevel": 4,
   "dailyImpact": "A_LITTLE",
-  "symptoms": ["PELVIC_PAIN", "FATIGUE"],
+  "symptoms": ["PELVIC_PAIN", "FATIGUE", "ANXIETY"],
   "notes": null
 }
 ```
@@ -85,11 +94,10 @@ An entry may have one or more symptom details:
 | `code` | Selected symptom code, such as `PELVIC_PAIN` or `FATIGUE` |
 
 The PostgreSQL schema stores these codes in `check_in_symptoms`, keyed by
-`check_in_id` and `symptom_code`. The known choices are pelvic pain, bloating,
-fatigue, back pain, and nausea. The Figma “More” control indicates additional
-choices, but those choices need to be agreed before they are added. Symptoms
-have no separate severity in this first data model; pain is captured by
-`pain_level`.
+`check_in_id` and `symptom_code`. The app groups options into collapsible
+categories; category membership is presentation metadata while the selected
+codes remain the saved data. Symptoms have no separate severity in this data
+model; overall pain is captured by `pain_level`.
 
 ### Cycle information
 
